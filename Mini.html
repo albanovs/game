@@ -1,0 +1,648 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мини-игры Айтматова</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+        :root {
+            --navy: #11243f;
+            --sky: #4ca4ff;
+            --sun: #ffcf6a;
+            --mint: #77e3be;
+            --shadow: 0 28px 70px rgba(10, 15, 31, 0.24);
+            --correct: #2ecc71;
+            --wrong: #e74c3c;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            position: relative;
+            overflow-x: hidden;
+            font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+            color: #162436;
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.56), transparent 26%),
+                linear-gradient(145deg, #edf6ff 0%, #cfe7ff 38%, #ffe8b6 100%);
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(30px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+            animation: driftColor 13s ease-in-out infinite;
+        }
+
+        body::before {
+            width: 24rem;
+            height: 24rem;
+            top: -8rem;
+            left: -8rem;
+            background: rgba(76, 164, 255, 0.18);
+        }
+
+        body::after {
+            width: 22rem;
+            height: 22rem;
+            right: -8rem;
+            bottom: -9rem;
+            background: rgba(255, 207, 106, 0.22);
+            animation-delay: -4s;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.82);
+            width: min(100%, 580px);
+            border-radius: 34px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            animation: panelLift 0.9s ease both;
+        }
+
+        .app-container::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 5px;
+            background: linear-gradient(90deg, var(--sun), var(--sky), var(--mint));
+            z-index: 2;
+        }
+        
+        .header {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #10243e 0%, #27558d 52%, #4bb5a7 100%);
+            color: white;
+            padding: 40px 22px 34px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-family: 'Sora', 'Segoe UI', sans-serif;
+            font-size: clamp(1.9rem, 6vw, 2.8rem);
+            line-height: 1.1;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            margin: 12px auto 0;
+            max-width: 360px;
+            color: rgba(255, 255, 255, 0.88);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 18px;
+            background: linear-gradient(135deg, #ffe79e, #ffca57);
+            color: #2d2d2d;
+            padding: 10px 22px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            box-shadow: 0 10px 20px rgba(255, 207, 106, 0.3);
+            animation: badgeBob 5s ease-in-out infinite;
+        }
+
+        .lobby-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.25s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .lobby-btn:hover {
+            background: white;
+            color: var(--navy);
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .levels-grid {
+            padding: 24px;
+            display: grid;
+            gap: 16px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent);
+        }
+
+        .lvl-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            border-radius: 24px;
+            border: 1px solid rgba(17, 36, 63, 0.08);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            background: rgba(255, 255, 255, 0.9);
+            min-height: 100px;
+            box-shadow: 0 10px 20px rgba(17, 36, 63, 0.04);
+            animation: cardSlide 0.72s ease both;
+        }
+
+        .lvl-card::before {
+            content: "";
+            position: absolute;
+            inset: 1px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1));
+            z-index: 0;
+        }
+
+        .lvl-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .lvl-card:nth-child(2) { animation-delay: 0.06s; }
+        .lvl-card:nth-child(3) { animation-delay: 0.12s; }
+        .lvl-card:nth-child(4) { animation-delay: 0.18s; }
+        .lvl-card:nth-child(5) { animation-delay: 0.24s; }
+
+        .lvl-card.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: rgba(244, 247, 250, 0.85);
+            filter: saturate(0.5);
+        }
+
+        .lvl-card:not(.locked):hover {
+            border-color: var(--sky);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 35px rgba(76, 164, 255, 0.15);
+            background: white;
+        }
+
+        .lvl-icon {
+            width: 58px;
+            text-align: center;
+            font-size: 2.6rem;
+        }
+
+        .lvl-info h3 {
+            margin: 0;
+            font-family: 'Sora', 'Segoe UI', sans-serif;
+            font-size: 1.15rem;
+            color: var(--navy);
+        }
+
+        .lvl-info p {
+            margin: 6px 0 0;
+            font-size: 0.88rem;
+            color: #536a7d;
+            line-height: 1.5;
+        }
+
+        .lock-tag {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.25rem;
+        }
+
+        .game-screen {
+            padding: clamp(24px, 5vw, 40px);
+            text-align: center;
+            display: none;
+        }
+
+        .lvl-tag {
+            color: var(--sky);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+
+        .clue {
+            font-size: clamp(2.2rem, 8vw, 3.5rem);
+            margin: 24px 0;
+            display: block;
+            line-height: 1.3;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .opt-btn {
+            min-height: 60px;
+            padding: 16px 20px;
+            border: 1px solid rgba(17, 36, 63, 0.1);
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1.02rem;
+            font-weight: 600;
+            color: var(--navy);
+            box-shadow: 0 8px 16px rgba(17, 36, 63, 0.05);
+            transition: all 0.25s ease;
+        }
+
+        .opt-btn:not([disabled]):hover {
+            transform: translateY(-3px);
+            background: var(--navy);
+            color: white;
+            box-shadow: 0 12px 24px rgba(17, 36, 63, 0.2);
+            border-color: var(--navy);
+        }
+
+        .opt-btn.correct-ans {
+            background-color: var(--correct) !important;
+            color: white !important;
+            border-color: var(--correct) !important;
+        }
+
+        .opt-btn.wrong-ans {
+            background-color: var(--wrong) !important;
+            color: white !important;
+            border-color: var(--wrong) !important;
+        }
+        
+        .feedback {
+            min-height: 44px;
+            margin-top: 24px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn {
+            margin-top: 24px;
+            min-height: 50px;
+            padding: 0 24px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(17, 36, 63, 0.15);
+            color: #37506a;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            color: var(--navy);
+        }
+
+        @keyframes driftColor {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(20px, 20px, 0) scale(1.08); }
+        }
+
+        @keyframes panelLift {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes badgeBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes cardSlide {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            body { align-items: stretch; padding: 12px; }
+            .app-container { border-radius: 26px; }
+            .header { padding: 50px 16px 26px; }
+            .lvl-card { padding: 16px; min-height: 90px; border-radius: 20px; }
+            .lvl-icon { font-size: 2.3rem; width: 50px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="menu">
+        <div class="header">
+            <button class="lobby-btn" onclick="exitToLobby()">🏠 В лобби</button>
+            <h1>Мир Айтматова</h1>
+            <div class="score-badge">🪙 Томкоины: <span id="tomcoin-counter">0</span></div>
+            <p>Пройдите сложнейшие испытания по великим произведениям классика литературы.</p>
+        </div>
+        
+        <div class="levels-grid">
+            <div class="lvl-card" id="lvl-beginner" onclick="startLvl('beginner')">
+                <div class="lvl-icon">🐣</div>
+                <div class="lvl-info"><h3>Первые шаги</h3><p>Ранние повести и истоки судеб</p></div>
+                <div class="lock-tag"></div>
+            </div>
+
+            <div class="lvl-card locked" id="lvl-mountains">
+                <div class="lvl-icon">⛰️</div>
+                <div class="lvl-info"><h3>Классика гор</h3><p>Нужно пройти 1 уровень</p></div>
+                <div class="lock-tag">🔒</div>
+            </div>
+
+            <div class="lvl-card locked" id="lvl-space">
+                <div class="lvl-icon">🚀</div>
+                <div class="lvl-info"><h3>Космос и Вечность</h3><p>Нужно пройти 2 уровня</p></div>
+                <div class="lock-tag">🔒</div>
+            </div>
+
+            <div class="lvl-card locked" id="lvl-cinema">
+                <div class="lvl-icon">🎬</div>
+                <div class="lvl-info"><h3>Лица экрана</h3><p>Нужно пройти 3 уровня</p></div>
+                <div class="lock-tag">🔒</div>
+            </div>
+
+            <div class="lvl-card locked" id="lvl-myth">
+                <div class="lvl-icon">🦅</div>
+                <div class="lvl-info"><h3>Древние легенды</h3><p>Нужно пройти 4 уровня</p></div>
+                <div class="lock-tag">🔒</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="game" class="game-screen">
+        <div id="lvlName" class="lvl-tag"></div>
+        <span class="clue" id="clue">❓</span>
+        <div class="options-grid" id="options"></div>
+        <div id="feedback" class="feedback"></div>
+        <button class="back-btn" onclick="goToMenu()">↩ Вернуться к уровням</button>
+    </div>
+</div>
+
+<script>
+    const levelTitles = {
+        beginner: 'Первые шаги',
+        mountains: 'Классика гор',
+        space: 'Космос и Вечность',
+        cinema: 'Лица экрана',
+        myth: 'Древние легенды'
+    };
+
+    // Усложненная база данных вопросов (по 5 на уровень)
+    const db = {
+        beginner: {
+            questions: [
+                { q: "👩‍❤️‍👨 🧣 🚛", a: ["Тополек мой в красной косынке", "Джамиля", "Первый учитель"], c: 0 },
+                { q: "📚 🏫 🧒", a: ["Первый учитель", "Лицом к лицу", "Верблюжий глаз"], c: 0 },
+                { q: "🧺 🌾 👵", a: ["Материнское поле", "Свидание с сыном", "Джамиля"], c: 0 },
+                { q: "Кто увёл Джамилю из родного аила, наперекор всем вековым традициям?", a: ["Данияр", "Садык", "Осман"], c: 0 },
+                { q: "Какое имя носил первый учитель в одноименной повести, построивший школу?", a: ["Дюйшен", "Алтынай", "Картанбай"], c: 0 }
+            ]
+        },
+        mountains: {
+            questions: [
+                { q: "🚢 🧒 🦌", a: ["Белый пароход", "Ранние журавли", "Прощай, Гюльсары!"], c: 0 },
+                { q: "🐎 👴 🏁", a: ["Прощай, Гюльсары!", "Белый пароход", "Плаха"], c: 0 },
+                { q: "🛶 🐕 🌊", a: ["Пегий пес, бегущий краем моря", "Ранние журавли", "Плаха"], c: 0 },
+                { q: "Как звали деда мальчика из повести «Белый пароход»?", a: ["Момун", "Орозкул", "Сейдакмат"], c: 0 },
+                { q: "Какая масть была у легендарного иноходца Гюльсары?", a: ["Соловая (светло-рыжая)", "Вороная (черная)", "Гнедая (коричневая)"], c: 0 }
+            ]
+        },
+        space: {
+            questions: [
+                { q: "🚀 🐫 💀", a: ["И дольше века длится день", "Тавро Кассандры", "Плаха"], c: 0 },
+                { q: "🧬 🛰️ 🧠", a: ["Тавро Кассандры", "Плаха", "Буранный полустанок"], c: 0 },
+                { q: "🐺 🏔️ ⛪", a: ["Плаха", "И дольше века длится день", "Прощай, Гюльсары!"], c: 0 },
+                { q: "Как назывался секретный советско-американский космический проект в романе «И дольше века длится день»?", a: ["Демиург", "Обруч", "Паритет"], c: 0 },
+                { q: "Как звали верблюда Буранного Едигея, потомка Белоголовой верблюдицы?", a: ["Каранар", "Акбара", "Танабай"], c: 0 }
+            ]
+        },
+        cinema: {
+            questions: [
+                { q: "🧔 🍎 🎨", a: ["Суйменкул Чокморов", "Болот Бейшеналиев", "Талгат Нигматулин"], c: 0 },
+                { q: "👧 🏫 🎞️", a: ["Наталья Аринбасарова", "Таттыбюбю Турсунбаева", "Айтурган Темирова"], c: 0 },
+                { q: "👩 👵 🌾", a: ["Бакен Кыдыкеева", "Т. Турсунбаева", "Н. Аринбасарова"], c: 0 },
+                { q: "Какой режиссер снял культовый фильм «Первый учитель» (1965)?", a: ["Андрей Кончаловский", "Болот Шамшиев", "Толомуш Океев"], c: 0 },
+                { q: "Кто сыграл роль Токтогула и Карабалты, будучи выдающимся киргизским актером и художником?", a: ["Суйменкул Чокморов", "Советбек Джумадылов", "Муратбек Рыскулов"], c: 0 }
+            ]
+        },
+        myth: {
+            questions: [
+                { q: "🏹 🧠 🚫", a: ["Легенда о... Манкурте", "Мать-олениха", "Шесть дураков"], c: 0 },
+                { q: "🦌 🌊 🤱", a: ["Рогатая мать-олениха", "Плаха", "Пегий пес..."], c: 0 },
+                { q: "☁️ 👑 ⏳", a: ["Белое облако Чингисхана", "Тавро Кассандры", "Лицом к лицу"], c: 0 },
+                { q: "Какое племя, согласно легенде из романа, превращало пленных в манкуртов?", a: ["Жуаньжуаны", "Найманы", "Енисейские кыргызы"], c: 0 },
+                { q: "Что служило манкуртским «памятником» беспамятства, надеваемым на голову?", a: ["Шири (сырая верблюжья кожа)", "Тюрбан", "Казан"], c: 0 }
+            ]
+        },
+    };
+
+    let activeLvl = null;
+    let qIdx = 0;
+    let currentShuffledOptions = [];
+    
+    // Подгрузка пройденных уровней
+    let completedLevels = JSON.parse(localStorage.getItem('completedLevels')) || {
+        beginner: false, mountains: false, space: false, cinema: false, myth: false
+    };
+
+    window.onload = function() {
+        showCoins();
+        updateLocks();
+    };
+
+    function exitToLobby() {
+        window.location.href = 'LOP.html'; 
+    }
+
+    function showCoins() {
+        let coins = parseInt(localStorage.getItem('tomcoins')) || 0;
+        if (coins >= 100) {
+            coins = 0;
+            localStorage.setItem('tomcoins', 0);
+            alert("🎉 Великолепно! Вы истинный знаток Айтматова. Вы накопили 100 Томкоинов! Баланс обновлен.");
+        }
+        document.getElementById('tomcoin-counter').textContent = coins;
+    }
+
+    function startLvl(key) {
+        if (key !== 'beginner') {
+            const keysOrder = ['beginner', 'mountains', 'space', 'cinema', 'myth'];
+            const prevKey = keysOrder[keysOrder.indexOf(key) - 1];
+            if (!completedLevels[prevKey]) return; // Заблокировано, если прошлый уровень не пройден
+        }
+
+        activeLvl = key;
+        qIdx = 0;
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+        document.getElementById('lvlName').textContent = levelTitles[key];
+        showQ();
+    }
+
+    function showQ() {
+        const quest = db[activeLvl].questions[qIdx];
+        document.getElementById('clue').textContent = quest.q;
+        const optDiv = document.getElementById('options');
+        optDiv.innerHTML = '';
+        document.getElementById('feedback').textContent = '';
+
+        currentShuffledOptions = quest.a.map((text, index) => {
+            return { text: text, isCorrect: index === quest.c };
+        });
+
+        // Случайное перемешивание ответов
+        for (let i = currentShuffledOptions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [currentShuffledOptions[i], currentShuffledOptions[j]] = [currentShuffledOptions[j], currentShuffledOptions[i]];
+        }
+
+        currentShuffledOptions.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.textContent = option.text;
+            btn.onclick = () => check(index, btn);
+            optDiv.appendChild(btn);
+        });
+    }
+
+    function check(index, clickedBtn) {
+        const buttons = document.querySelectorAll('.opt-btn');
+        buttons.forEach(btn => btn.style.pointerEvents = 'none'); // Блокировка других кликов
+
+        const isCorrect = currentShuffledOptions[index].isCorrect;
+        const isAlreadyCompleted = completedLevels[activeLvl];
+
+        if (isCorrect) {
+            clickedBtn.classList.add('correct-ans');
+            if (!isAlreadyCompleted) {
+                addTomcoins(15); // Повышенная награда за сложные вопросы
+                document.getElementById('feedback').textContent = "Верно! Потрясающие знания ✨ +15 🪙";
+            } else {
+                document.getElementById('feedback').textContent = "Абсолютно верно! 🌟";
+            }
+            document.getElementById('feedback').style.color = "green";
+        } else {
+            clickedBtn.classList.add('wrong-ans');
+            // Подсветим правильный ответ для эрудиции
+            buttons.forEach((btn, i) => {
+                if (currentShuffledOptions[i].isCorrect) btn.classList.add('correct-ans');
+            });
+            document.getElementById('feedback').textContent = "Не совсем так. Изучите книгу глубже ❌";
+            document.getElementById('feedback').style.color = "red";
+        }
+        
+        qIdx++;
+        setTimeout(() => {
+            if (qIdx < db[activeLvl].questions.length) {
+                showQ();
+            } else {
+                if (!isAlreadyCompleted) {
+                    completedLevels[activeLvl] = true; 
+                    localStorage.setItem('completedLevels', JSON.stringify(completedLevels));
+                    addTomcoins(30); // Бонус за прохождение сложного уровня
+                    alert("Уровень полностью завершен! Бонус за эрудицию: +30 Томкоинов! 🏆");
+                } else {
+                    alert("Уровень завершен! Повторение — мать учения! 📚");
+                }
+                goToMenu();
+            }
+        }, 2000); // 2 секунды на изучение правильного ответа
+    }
+
+    function goToMenu() {
+        document.getElementById('menu').style.display = 'block';
+        document.getElementById('game').style.display = 'none';
+        showCoins();
+        updateLocks();
+    }
+
+    function updateLocks() {
+        const keysOrder = ['beginner', 'mountains', 'space', 'cinema', 'myth'];
+        const descriptions = {
+            mountains: 'Классика гор',
+            space: 'Космос и Вечность',
+            cinema: 'Лица экрана',
+            myth: 'Древние легенды'
+        };
+
+        if (completedLevels['beginner']) {
+            document.getElementById('lvl-beginner').querySelector('.lock-tag').textContent = '✅';
+        }
+
+        for (let i = 1; i < keysOrder.length; i++) {
+            const currentKey = keysOrder[i];
+            const prevKey = keysOrder[i - 1];
+
+            if (completedLevels[prevKey]) {
+                unlockLevel(currentKey, descriptions[currentKey]);
+            }
+        }
+    }
+
+    function unlockLevel(key, defaultDescription) {
+        const el = document.getElementById('lvl-' + key);
+        if (el) {
+            el.classList.remove('locked');
+            el.onclick = () => startLvl(key);
+            
+            const infoParagraph = el.querySelector('.lvl-info p');
+            if (infoParagraph) {
+                infoParagraph.textContent = defaultDescription;
+            }
+
+            if (completedLevels[key]) {
+                el.querySelector('.lock-tag').textContent = '✅';
+            } else {
+                el.querySelector('.lock-tag').textContent = ''; 
+            }
+        }
+    }
+
+    function addTomcoins(amount) {
+        let currentCoins = parseInt(localStorage.getItem('tomcoins')) || 0;
+        currentCoins += amount;
+        localStorage.setItem('tomcoins', currentCoins);
+    }
+</script>
+
+</body>
+</html>
